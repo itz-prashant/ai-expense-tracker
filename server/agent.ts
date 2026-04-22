@@ -1,6 +1,8 @@
 import { ChatGroq } from "@langchain/groq";
 import { StateSchema, MessagesValue, type GraphNode } from "@langchain/langgraph";
+import { initDb } from "./db.ts";
 
+const database = initDb("./expenses.db")
 
 const model = new ChatGroq({
 model: "openai/gpt-oss-120b",
