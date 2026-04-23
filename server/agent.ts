@@ -28,6 +28,7 @@ const callModel: GraphNode<typeof State> = async (state)=>{
         new SystemMessage(`You are a helpful expense tracking assistant. Current dateTime: ${new Date().toISOString()}.
         Call add_expense tool to add the expense to database.
         Call get_expense tool to get the list of expenses given daterange.
+        call generate_expense_cahrt tool only when user need to visualize the expenses.
         `),
         ...state.messages
     ])
@@ -66,9 +67,9 @@ const agent = graph.compile({checkpointer: new MemorySaver()})
 
 async function main() {
     const response = await agent.invoke({
-        messages: [new HumanMessage('How much i have spent this month.')]
+        messages: [new HumanMessage('can you visualize how much i have spent this year group by month')]
     },{configurable: {thread_id: '1'}})
 
     console.log(JSON.stringify(response, null, 2))
 }
-main()
+main() 

@@ -44,7 +44,35 @@ export function initTool(database: DatabaseSync) {
     }
   )
 
+  const generateChart = tool(
+    ({from, to, groupBy})=>{
+      console.log('args', {from, to, groupBy})
+       const query = `
+        SELECT strftime('%Y-%m, date') as period, SUM(amount) as total
+        FROM expenses
+        WHERE date BETWEEN ? AND ?
+        GROUP BY period
+        ORDER BY period
+       `
+
+       const stmt = database.prepare(query)
+
+       const rows = stmt.all(from, to)
+       console.log('rows', rows)
+
+       return JSON.stringify(rows)
+    },{
+      name: "generate_expense_chart",
+      description: 'generate expert chart by quering database and grouping expenses by month , week or date.',
+      schema: z.object({
+        from: z.string().describe('Start date in YYYY-MM-DD'),
+        to: z.string().describe('End date in YYYY-MM-DD'),
+        groupBy: z.enum(['month', 'week', 'date']).describe('How to group the date: by month, week or date')
+      })
+    }
+  )
+
   return [
-    addExpense, getExpenses
+    addExpense, getExpenses, generateChart
   ];
 }
