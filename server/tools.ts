@@ -6,6 +6,13 @@ export function initTool(database: DatabaseSync) {
   const addExpense = tool(
     ({ title, amount }) => {
       console.log({ title, amount });
+      // TODO : prepare args validation
+      const date = new Date().toISOString().split('T')[0]
+
+      const stmt = database.prepare(`INSERT INTO expenses (title, amount, date) VALUES(?,?,?)`);
+      // TODO: add error handling
+      stmt.run(title, amount, date);
+
       return JSON.stringify({ status: "success" });
     },
     {

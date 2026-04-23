@@ -1,8 +1,8 @@
 import { ChatGroq } from "@langchain/groq";
-import { StateSchema, MessagesValue, type GraphNode } from "@langchain/langgraph";
+import { StateSchema, MessagesValue, type GraphNode, StateGraph, MessagesAnnotation, START, type ConditionalEdgeRouter, END, MemorySaver } from "@langchain/langgraph";
 import { initDb } from "./db.ts";
 import { initTool } from "./tools.ts";
-import { SystemMessage } from "@langchain/core/messages";
+import { AIMessage, HumanMessage, SystemMessage } from "@langchain/core/messages";
 import { ToolNode } from "@langchain/langgraph/prebuilt";
 
 const database = initDb("./expenses.db")
@@ -24,7 +24,7 @@ const callModel: GraphNode<typeof State> = async (state)=>{
 
     const llmWithTools = model.bindTools(tools)
 
-    const response = llmWithTools.invoke([
+    const response = await llmWithTools.invoke([
         new SystemMessage(`You are a helpful expense tracking assistant. Current dateTime: ${new Date().toISOString()}.
         Call add_expense tool to add the expense to database.`),
         ...state.messages
@@ -32,3 +32,33 @@ const callModel: GraphNode<typeof State> = async (state)=>{
 
     return {messages: [response]}
 }
+
+const shouldContinue:ConditionalEdgeRouter<typeof State>= (state)=>{
+    const lastMessage = state.messages.at(-1) as AIMessage
+
+    if(lastMessage.tool_calls?.length){
+        return 'tools'
+    }
+
+    return END
+}
+
+const graph = new StateGraph(State)
+    .addNode('callModel', callModel)
+    .addNode('tools', toolNode)
+    .addEdge(START, 'callModel')
+    .addConditionalEdges('callModel', shouldContinue,{
+        tools: 'tools',
+        [END]: END
+    })
+
+const agent = graph.compile({checkpointer: new MemorySaver()})
+
+async function main() {
+    const response = await agent.invoke({
+        messages: [new HumanMessage('I bought a phone 40,000 INR.')]
+    },{configurable: {thread_id: '1'}})
+
+    console.log(JSON.stringify(response, null, 2))
+}
+main()
