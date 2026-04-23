@@ -1,7 +1,43 @@
+import { useEffect, useState } from "react";
 import { ChatInput } from "./ChatInput";
+// import { ChatMessage } from "./ChatMessage";
+import { fetchEventSource } from '@microsoft/fetch-event-source';
 
-const messages = []
+
 export function ChatContainer() {
+    const [messages, setMessages] = useState<string[]>()
+
+    useEffect(()=>{
+        async function submitQuery() {
+                await fetchEventSource('http://localhost:4000/chat', {
+                onmessage(ev) {
+                    console.log(ev.data);
+                    console.log(ev.event);
+                },
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({query: 'Hiii'})
+            });
+        }
+
+        // const evtSource = new EventSource('http://localhost:4000/chat')
+
+        // evtSource.addEventListener('open',()=> {
+        //     console.log('connection open')
+        // })
+
+        // evtSource.addEventListener('ping',(event)=> {
+        // console.log('recieved event name', event.type)
+        // setMessages((messages)=> [...messages, event.data])
+        // })
+
+        // evtSource.addEventListener('message',(data)=> {
+        //     console.log('recieved message', data)
+        // })
+        submitQuery()
+    },[])
 
   return (
     <div className="flex flex-col h-screen w-full bg-zinc-950">
@@ -43,7 +79,7 @@ export function ChatContainer() {
       {/* Messages Area */}
       <div className="flex-1 overflow-y-auto w-full">
         <div className="w-full max-w-5xl mx-auto">
-          {messages.length === 0 ? (
+          {messages && messages.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-full min-h-[60vh] px-6 py-8">
               <div className="w-20 h-20 rounded-2xl bg-linear-to-br from-purple-500 via-pink-500 to-orange-500 flex items-center justify-center shadow-2xl mb-6 animate-pulse">
                 <svg
