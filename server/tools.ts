@@ -32,7 +32,6 @@ export function initTool(database: DatabaseSync) {
         const stmt = database.prepare(`SELECT * FROM expenses WHERE date BETWEEN ? AND ?`)
 
         const rows = stmt.all(from, to)
-        console.log('rows', rows)
         return JSON.stringify(rows)
     },{
       name: 'get_expenses',
@@ -74,9 +73,15 @@ export function initTool(database: DatabaseSync) {
        const stmt = database.prepare(query)
 
        const rows = stmt.all(from, to)
-       console.log('rows', rows)
 
-       return JSON.stringify(rows)
+       const result = rows.map((row)=>{
+        return {
+          [groupBy]: row.period,
+          amount: row.total
+        }
+       })
+
+       return JSON.stringify({type: 'chart', data: result, labelKey: groupBy})
     },{
       name: "generate_expense_chart",
       description: 'generate expert chart by quering database and grouping expenses by month , week or date.',

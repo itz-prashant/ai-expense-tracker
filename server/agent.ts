@@ -2,7 +2,7 @@ import { ChatGroq } from "@langchain/groq";
 import { StateSchema, MessagesValue, type GraphNode, StateGraph, MessagesAnnotation, START, type ConditionalEdgeRouter, END, MemorySaver } from "@langchain/langgraph";
 import { initDb } from "./db.ts";
 import { initTool } from "./tools.ts";
-import { AIMessage, HumanMessage, SystemMessage } from "@langchain/core/messages";
+import { AIMessage, HumanMessage, SystemMessage, ToolMessage } from "@langchain/core/messages";
 import { ToolNode } from "@langchain/langgraph/prebuilt";
 
 const database = initDb("./expenses.db")
@@ -43,10 +43,17 @@ const shouldContinue:ConditionalEdgeRouter<typeof State>= (state)=>{
         return 'tools'
     }
 
-    return END
+    return 'callModel'
 }
 
 const shouldCallModel:ConditionalEdgeRouter<typeof State>= (state)=>{
+    const lastMessage = state.messages.at(-1) as ToolMessage
+
+    const parsedMessage = JSON.parse(lastMessage.content as string)
+
+    if(parsedMessage.type === 'chart'){
+        return END
+    }
     return 'callModel'
 }
 
@@ -59,8 +66,8 @@ const graph = new StateGraph(State)
         [END]: END
     })
     .addConditionalEdges('tools', shouldCallModel, {
-        tools: 'tools',
-        callModel: 'callModel'
+        callModel: 'callModel',
+        [END]: END
     })
 
 const agent = graph.compile({checkpointer: new MemorySaver()})
