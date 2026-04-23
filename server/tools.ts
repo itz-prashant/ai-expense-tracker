@@ -5,7 +5,7 @@ import * as z from "zod";
 export function initTool(database: DatabaseSync) {
   const addExpense = tool(
     ({ title, amount }) => {
-      console.log({ title, amount });
+      // console.log({ title, amount });
       // TODO : prepare args validation
       const date = new Date().toISOString().split('T')[0]
 
@@ -25,7 +25,26 @@ export function initTool(database: DatabaseSync) {
     }
   );
 
+  const getExpenses = tool(
+    ({from,  to})=>{
+        // TODO : prepare args validation
+
+        const stmt = database.prepare(`SELECT * FROM expenses WHERE date BETWEEN ? AND ?`)
+
+        const rows = stmt.all(from, to)
+        console.log('rows', rows)
+        return JSON.stringify(rows)
+    },{
+      name: 'get_expenses',
+      description: 'Get the expenses from database given date range.',
+      schema: z.object({
+        from: z.string().describe('Start date in YYYY-MM-DD'),
+        to: z.string().describe('End date in YYYY-MM-DD')
+      })
+    }
+  )
+
   return [
-    addExpense
+    addExpense, getExpenses
   ];
 }

@@ -26,7 +26,9 @@ const callModel: GraphNode<typeof State> = async (state)=>{
 
     const response = await llmWithTools.invoke([
         new SystemMessage(`You are a helpful expense tracking assistant. Current dateTime: ${new Date().toISOString()}.
-        Call add_expense tool to add the expense to database.`),
+        Call add_expense tool to add the expense to database.
+        Call get_expense tool to get the list of expenses given daterange.
+        `),
         ...state.messages
     ])
 
@@ -43,6 +45,10 @@ const shouldContinue:ConditionalEdgeRouter<typeof State>= (state)=>{
     return END
 }
 
+const shouldCallModel:ConditionalEdgeRouter<typeof State>= (state)=>{
+    return 'callModel'
+}
+
 const graph = new StateGraph(State)
     .addNode('callModel', callModel)
     .addNode('tools', toolNode)
@@ -51,12 +57,16 @@ const graph = new StateGraph(State)
         tools: 'tools',
         [END]: END
     })
+    .addConditionalEdges('tools', shouldCallModel, {
+        tools: 'tools',
+        callModel: 'callModel'
+    })
 
 const agent = graph.compile({checkpointer: new MemorySaver()})
 
 async function main() {
     const response = await agent.invoke({
-        messages: [new HumanMessage('I bought a phone 40,000 INR.')]
+        messages: [new HumanMessage('How much i have spent this month.')]
     },{configurable: {thread_id: '1'}})
 
     console.log(JSON.stringify(response, null, 2))
