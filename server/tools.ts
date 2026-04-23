@@ -47,8 +47,24 @@ export function initTool(database: DatabaseSync) {
   const generateChart = tool(
     ({from, to, groupBy})=>{
       console.log('args', {from, to, groupBy})
+      let sqlGroupBy = ''
+
+      switch(groupBy){
+        case 'month':
+            sqlGroupBy =`strftime('%Y-%m, date')`
+            break;
+        case "week":
+            sqlGroupBy =`strftime('%Y-W%W, date')`
+            break;
+        case "date":
+            sqlGroupBy =`date`
+            break  
+        default:
+          sqlGroupBy = `strftime('%Y-%m, date')`       
+      }
+
        const query = `
-        SELECT strftime('%Y-%m, date') as period, SUM(amount) as total
+        SELECT ${sqlGroupBy} as period, SUM(amount) as total
         FROM expenses
         WHERE date BETWEEN ? AND ?
         GROUP BY period
