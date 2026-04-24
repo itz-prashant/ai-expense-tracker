@@ -1,9 +1,10 @@
 import { ChatGroq } from "@langchain/groq";
-import { StateSchema, MessagesValue, type GraphNode, StateGraph, MessagesAnnotation, START, type ConditionalEdgeRouter, END, MemorySaver } from "@langchain/langgraph";
+import { StateSchema, MessagesValue, type GraphNode, StateGraph, MessagesAnnotation, START, type ConditionalEdgeRouter, END, MemorySaver, type LangGraphRunnableConfig } from "@langchain/langgraph";
 import { initDb } from "./db.ts";
 import { initTool } from "./tools.ts";
 import { AIMessage, HumanMessage, SystemMessage, ToolMessage } from "@langchain/core/messages";
 import { ToolNode } from "@langchain/langgraph/prebuilt";
+import type { StreamMessage } from "./types.ts";
 
 const database = initDb("./expenses.db")
 
@@ -36,10 +37,19 @@ const callModel: GraphNode<typeof State> = async (state)=>{
     return {messages: [response]}
 }
 
-const shouldContinue:ConditionalEdgeRouter<typeof State>= (state)=>{
+const shouldContinue:ConditionalEdgeRouter<typeof State>= (state, config:LangGraphRunnableConfig)=>{
     const lastMessage = state.messages.at(-1) as AIMessage
 
     if(lastMessage.tool_calls?.length){
+
+        const customMessage: StreamMessage = {
+            type: 'toolCall:start',
+            payload:{
+                name: lastMessage.tool_calls[0]?.name as string,
+                args: lastMessage.tool_calls[0]?.args || {}
+            }
+        }
+        config.writer!(customMessage)
         return 'tools'
     }
 

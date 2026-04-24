@@ -31,23 +31,26 @@ app.post("/chat",async (req, res) => {
         new HumanMessage(query),
       ],
     },
-    { streamMode: ["messages"], configurable: { thread_id: "1" } }
+    { streamMode: ["messages", "custom"], configurable: { thread_id: "1" } }
   );
 
   // console.log(JSON.stringify(response, null, 2))
   for await (const [eventType, chunk] of response) {
     // console.log("chunk", JSON.stringify(chunk[0].content, null, 2));
 
-    const messageType = chunk[0].type
     let message: StreamMessage = {} as StreamMessage
 
-    if(messageType == 'ai'){
+    if(eventType === 'custom'){
+        message = chunk
+    }else if(eventType === 'messages'){
+        const messageType = chunk[0].type
+        if(messageType == 'ai'){
         message = {
         type: 'ai',
         payload: {text: chunk[0].content as string}
         }
     }
-
+    }
 
     res.write(`event: ${eventType}\n`)
     res.write(`data: ${JSON.stringify(message)}\n\n`)
