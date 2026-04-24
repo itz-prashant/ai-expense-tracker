@@ -49,6 +49,15 @@ export function ChatContainer() {
               {id: Date.now.toString() ,type: 'toolCall:start', payload: parseddata.payload}
             ]
           })
+        }else if(parseddata.type === 'tool'){
+          setMessages((prev)=>{
+            return [
+              ...prev,
+              {
+                id: Date.now.toString() , type: 'tool', payload: parseddata.payload
+              }
+            ]
+          })
         }
       },
       method: "POST",

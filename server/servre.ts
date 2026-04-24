@@ -50,6 +50,11 @@ app.post("/chat",async (req, res) => {
         type: 'ai',
         payload: {text: chunk[0].content as string}
         }
+    }else if(messageType == 'tool'){
+        message = {
+        type: 'tool',
+        payload: {name: chunk[0].name!, result: JSON.parse(chunk[0].content as string)}
+        } 
     }
     }
 
