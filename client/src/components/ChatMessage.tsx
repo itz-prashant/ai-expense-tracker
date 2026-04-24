@@ -1,8 +1,14 @@
 import { User } from 'lucide-react';
+import type { StreamMessage } from '../types.ts';
 
-export function ChatMessage() {
+type Props = {
+  message: StreamMessage
+}
 
-    return (
+export function ChatMessage({message}:Props) {
+
+    if(message.type === 'user'){
+      return (
       <div className="flex gap-4 py-6 px-6 transition-colors">
         <div className="shrink-0">
           <div className="w-8 h-8 rounded-lg bg-linear-to-br from-purple-500 via-pink-500 to-orange-500 flex items-center justify-center shadow-lg">
@@ -14,9 +20,10 @@ export function ChatMessage() {
             User
           </div>
           <div className="text-zinc-100 whitespace-pre-wrap wrap-break-word leading-7">
-            Hello, how are you
+            {message.payload.text}
           </div>
         </div>
       </div>
     );
+    }
   } 

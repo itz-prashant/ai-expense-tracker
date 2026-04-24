@@ -1,34 +1,20 @@
 import { useState } from "react";
 import { ChatInput } from "./ChatInput";
-// import { ChatMessage } from "./ChatMessage";
 import { fetchEventSource } from '@microsoft/fetch-event-source';
-
-type StreamMessage =
-  // Discriminated union
-  | {
-      type: "ai";
-      payload: { text: string };
-    }
-  | {
-      type: "toolCall:start";
-      payload: {
-        name: string;
-        args: Record<string, any>;
-      };
-    }
-  | {
-      type: "tool";
-      payload: {
-        name: string;
-        result: Record<string, any>;
-      };
-    };
+import { ChatMessage } from "./ChatMessage";
+import type { StreamMessage } from "../types";
 
 
 export function ChatContainer() {
-    const [messages, setMessages] = useState<string[]>()
+    const [messages, setMessages] = useState<StreamMessage[]>([])
 
      async function submitQuery(userInput:string) {
+      setMessages((prev)=>{
+        return [
+          ...prev,
+          {id: Date.now.toString() ,type: 'user', payload: {text: userInput}}
+        ]
+      })
                 await fetchEventSource('http://localhost:4000/chat', {
                 onmessage(ev) {
                     // console.log(ev.data);
@@ -88,7 +74,7 @@ export function ChatContainer() {
       {/* Messages Area */}
       <div className="flex-1 overflow-y-auto w-full">
         <div className="w-full max-w-5xl mx-auto">
-          {messages && messages.length === 0 ? (
+          {messages.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-full min-h-[60vh] px-6 py-8">
               <div className="w-20 h-20 rounded-2xl bg-linear-to-br from-purple-500 via-pink-500 to-orange-500 flex items-center justify-center shadow-2xl mb-6 animate-pulse">
                 <svg
@@ -154,6 +140,13 @@ export function ChatContainer() {
           ) : (
             <div className="divide-y divide-zinc-800/50">
               {/* Messages will be displayed here... */}
+              {messages.map((message)=>{
+                return (
+                  <div key={message.id}>
+                    <ChatMessage message={message}/>
+                  </div>
+                )
+              })}
             </div>
           )}
         </div>
