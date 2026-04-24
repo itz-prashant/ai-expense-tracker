@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ChatInput } from "./ChatInput";
 // import { ChatMessage } from "./ChatMessage";
 import { fetchEventSource } from '@microsoft/fetch-event-source';
@@ -7,8 +7,7 @@ import { fetchEventSource } from '@microsoft/fetch-event-source';
 export function ChatContainer() {
     const [messages, setMessages] = useState<string[]>()
 
-    useEffect(()=>{
-        async function submitQuery() {
+     async function submitQuery(userInput:string) {
                 await fetchEventSource('http://localhost:4000/chat', {
                 onmessage(ev) {
                     console.log(ev.data);
@@ -18,26 +17,13 @@ export function ChatContainer() {
                 headers: {
                     'Content-Type': 'application/json'
                 },
-                body: JSON.stringify({query: 'Hiii'})
+                body: JSON.stringify({query: userInput})
             });
         }
 
-        // const evtSource = new EventSource('http://localhost:4000/chat')
-
-        // evtSource.addEventListener('open',()=> {
-        //     console.log('connection open')
-        // })
-
-        // evtSource.addEventListener('ping',(event)=> {
-        // console.log('recieved event name', event.type)
-        // setMessages((messages)=> [...messages, event.data])
-        // })
-
-        // evtSource.addEventListener('message',(data)=> {
-        //     console.log('recieved message', data)
-        // })
-        submitQuery()
-    },[])
+    const onSubmit = (userInput: string)=>{
+      submitQuery(userInput)
+    }
 
   return (
     <div className="flex flex-col h-screen w-full bg-zinc-950">
@@ -152,7 +138,7 @@ export function ChatContainer() {
 
       {/* Input Area */}
       <div className="shrink-0 w-full">
-        <ChatInput />
+        <ChatInput onSubmit={onSubmit}/>
       </div>
     </div>
   );
