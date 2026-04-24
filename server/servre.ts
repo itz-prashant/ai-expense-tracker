@@ -2,6 +2,7 @@ import expres from "express";
 import cors from "cors";
 import { agent } from "./agent.ts";
 import { HumanMessage } from "@langchain/core/messages";
+import type { StreamMessage } from "./types.ts";
 
 const app = expres();
 
@@ -36,10 +37,18 @@ app.post("/chat",async (req, res) => {
   // console.log(JSON.stringify(response, null, 2))
   for await (const [eventType, chunk] of response) {
     // console.log("chunk", JSON.stringify(chunk[0].content, null, 2));
-    let message = {
+
+    const messageType = chunk[0].type
+    let message: StreamMessage = {} as StreamMessage
+
+    if(messageType == 'ai'){
+        message = {
         type: 'ai',
-        payload: chunk[0].content
+        payload: {text: chunk[0].content as string}
+        }
     }
+
+
     res.write(`event: ${eventType}\n`)
     res.write(`data: ${JSON.stringify(message)}\n\n`)
   }

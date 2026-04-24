@@ -3,6 +3,27 @@ import { ChatInput } from "./ChatInput";
 // import { ChatMessage } from "./ChatMessage";
 import { fetchEventSource } from '@microsoft/fetch-event-source';
 
+type StreamMessage =
+  // Discriminated union
+  | {
+      type: "ai";
+      payload: { text: string };
+    }
+  | {
+      type: "toolCall:start";
+      payload: {
+        name: string;
+        args: Record<string, any>;
+      };
+    }
+  | {
+      type: "tool";
+      payload: {
+        name: string;
+        result: Record<string, any>;
+      };
+    };
+
 
 export function ChatContainer() {
     const [messages, setMessages] = useState<string[]>()
@@ -10,8 +31,10 @@ export function ChatContainer() {
      async function submitQuery(userInput:string) {
                 await fetchEventSource('http://localhost:4000/chat', {
                 onmessage(ev) {
-                    console.log(ev.data);
-                    console.log(ev.event);
+                    // console.log(ev.data);
+                    const parseddata = JSON.parse(ev.data) as StreamMessage
+                    
+                    console.log(parseddata);
                 },
                 method: 'POST',
                 headers: {
