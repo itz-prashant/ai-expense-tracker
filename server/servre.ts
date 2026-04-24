@@ -1,35 +1,59 @@
-import expres from 'express'
-import cors from 'cors'
+import expres from "express";
+import cors from "cors";
+import { agent } from "./agent.ts";
+import { HumanMessage } from "@langchain/core/messages";
 
-const app = expres()
+const app = expres();
 
-app.use(expres.json())
-app.use(cors())
+app.use(expres.json());
+app.use(cors());
 
-app.get("/", (req, res)=>{
-    res.json({message: 'OK'})
-})
+app.get("/", (req, res) => {
+  res.json({ message: "OK" });
+});
 
-app.post('/chat', (req,res)=>{
-    // SSE
-    // Add special header
-    // Send data in special format
+app.post("/chat",async (req, res) => {
+  // SSE
+  // Add special header
+  // Send data in special format
 
-    const body = req.body
-    console.log("query", body)
+  const { query } = req.body;
+//   console.log("query", query);
 
-    res.writeHead(200, {
-        'Content-Type': 'text/event-stream',
-    })
+  res.writeHead(200, {
+    "Content-Type": "text/event-stream",
+  });
 
-    setInterval(()=>{
-        res.write("event: ping\n")
-        res.write(`data: ${body?.query}\n\n`)
-    }, 1000)
+  const response = await agent.stream(
+    {
+      messages: [
+        new HumanMessage(query),
+      ],
+    },
+    { streamMode: ["messages"], configurable: { thread_id: "1" } }
+  );
 
-    // res.json({})
-})
+  // console.log(JSON.stringify(response, null, 2))
+  for await (const [eventType, chunk] of response) {
+    // console.log("chunk", JSON.stringify(chunk[0].content, null, 2));
+    let message = {
+        type: 'ai',
+        payload: chunk[0].content
+    }
+    res.write(`event: ${eventType}\n`)
+    res.write(`data: ${JSON.stringify(message)}\n\n`)
+  }
 
-app.listen(4000, ()=>{
-    console.log('Server is running on Port:4000')
-})
+  res.end()
+
+  // setInterval(()=>{
+  //     res.write("event: ping\n")
+  //     res.write(`data: ${query}\n\n`)
+  // }, 1000)
+
+  // res.json({})
+});
+
+app.listen(4000, () => {
+  console.log("Server is running on Port:4000");
+});
