@@ -19,7 +19,6 @@ export function ChatContainer() {
         // console.log(ev.data);
         const parseddata = JSON.parse(ev.data) as StreamMessage;
 
-        console.log(parseddata);
         if (parseddata.type === "ai") {
           setMessages((prev) => {
             const lastMessage = prev[prev.length - 1];
@@ -43,6 +42,13 @@ export function ChatContainer() {
               ]
             }
           });
+        }else if(parseddata.type === 'toolCall:start'){
+          setMessages((prev)=>{
+            return [
+              ...prev,
+              {id: Date.now.toString() ,type: 'toolCall:start', payload: parseddata.payload}
+            ]
+          })
         }
       },
       method: "POST",

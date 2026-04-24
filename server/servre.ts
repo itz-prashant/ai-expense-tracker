@@ -43,6 +43,7 @@ app.post("/chat",async (req, res) => {
     if(eventType === 'custom'){
         message = chunk
     }else if(eventType === 'messages'){
+        if(chunk[0].content === '') continue
         const messageType = chunk[0].type
         if(messageType == 'ai'){
         message = {
