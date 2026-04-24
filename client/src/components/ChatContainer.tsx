@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChatInput } from "./ChatInput";
 import { fetchEventSource } from "@microsoft/fetch-event-source";
 import { ChatMessage } from "./ChatMessage";
@@ -6,6 +6,12 @@ import type { StreamMessage } from "../types";
 
 export function ChatContainer() {
   const [messages, setMessages] = useState<StreamMessage[]>([]);
+
+  const messageRef = useRef<HTMLDivElement>(null)
+
+  useEffect(()=>{
+    messageRef.current.scrollIntoView({behavior: 'smooth'})
+  },[messages])
 
   async function submitQuery(userInput: string) {
     setMessages((prev) => {
@@ -183,6 +189,8 @@ export function ChatContainer() {
                   </div>
                 );
               })}
+
+              <div ref={messageRef}/>
             </div>
           )}
         </div>
